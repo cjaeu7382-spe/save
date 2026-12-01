@@ -61,3 +61,28 @@ test("GIF encoder writes the requested delay for each frame", async () => {
   }
   assert.deepEqual(delays, [8, 25], "frame delays must be encoded in 1/100 second units");
 });
+
+test("GIF encoder respects a reduced color palette", async () => {
+  global.window = global;
+  delete global.GifLab;
+  require("../encoder.js");
+  const frame = {
+    width: 2,
+    height: 2,
+    data: new Uint8ClampedArray([
+      255, 0, 0, 255, 0, 255, 0, 255,
+      0, 0, 255, 255, 255, 255, 255, 255
+    ])
+  };
+  const blob = await global.GifLab.encodeGif([frame], {
+    width: 2, height: 2, delay: 100, colors: 2, loop: 0, dither: false
+  });
+  const bytes = Buffer.from(await blob.arrayBuffer());
+  const palette = bytes.subarray(13, 13 + 256 * 3);
+  let usedEntries = 0;
+  for (let i = 0; i < 256; i++) {
+    const r = palette[i * 3], g = palette[i * 3 + 1], b = palette[i * 3 + 2];
+    if (r || g || b) usedEntries++;
+  }
+  assert.equal(usedEntries, 2, "two-color mode should store only two non-empty palette entries");
+});
