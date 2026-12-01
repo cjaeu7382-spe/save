@@ -25,6 +25,7 @@
   let dragFrom = null, previewTimer = 0, objectUrl = "", activeVideoUrl = "", selectedFrameIndex = 0;
   let activeVideoDuration = 0, videoPreviewFrames = [], videoPreviewIndex = 0, videoPreviewDelay = 120, videoPreviewReady = false;
   let pendingAddVideoFile = null, pendingAddVideoDuration = 0, ffmpegInstance = null, gifuctModulePromise = null, editSpeedFactor = 1;
+  let originalGifUrl = "", editedPreviewUrl = "";
 
   function uid() { return Math.random().toString(36).slice(2); }
   function formatTime(seconds) {
@@ -723,10 +724,17 @@
         progressBar.style.width = Math.round((offset + ratio * (1 - offset)) * 100) + "%";
         progressText.textContent = (makeDownload ? "GIF 인코딩 " : "미리보기 인코딩 ") + Math.round(ratio * 100) + "%";
       });
+      if (currentMode === "edit") {
+        if (editedPreviewUrl) URL.revokeObjectURL(editedPreviewUrl);
+        editedPreviewUrl = URL.createObjectURL(blob);
+        $("edited-gif-preview").src = editedPreviewUrl;
+        $("gif-compare").hidden = false;
+        resultGif.hidden = true;
+      }
       if (makeDownload && currentMode === "edit" && await downloadEditedOutput(blob,imageDatas)) { resultGif.hidden=true; download.hidden=true; progressText.textContent="변환 및 다운로드 완료"; return; }
       if (objectUrl) URL.revokeObjectURL(objectUrl);
       objectUrl = URL.createObjectURL(blob);
-      resultGif.src = objectUrl; resultGif.hidden = false;
+      resultGif.src = objectUrl; resultGif.hidden = currentMode === "edit";
       if (makeDownload) {
         download.href = objectUrl; download.download = "frame-lab.gif"; download.hidden = false;
         progressText.textContent = "완료 · " + Math.round(blob.size / 1024) + " KB";
@@ -1008,6 +1016,17 @@
 
   let currentMode = "create";
   function setMode(mode) {
+    const modeChanged = currentMode !== mode;
+    if (modeChanged) {
+      clearVideo();
+      clearFrames();
+      if (originalGifUrl) URL.revokeObjectURL(originalGifUrl);
+      if (editedPreviewUrl) URL.revokeObjectURL(editedPreviewUrl);
+      originalGifUrl = ""; editedPreviewUrl = "";
+      if ($("gif-compare")) $("gif-compare").hidden = true;
+      if ($("result-gif")) $("result-gif").hidden = true;
+      if (download) download.hidden = true;
+    }
     currentMode = mode;
     $("generator-source-panel").hidden = mode !== "create";
     $("editor-upload-panel").hidden = mode !== "edit";
@@ -1040,6 +1059,11 @@
       if (!decoded || !decoded.length) throw new Error("GIF에서 프레임을 찾지 못했습니다.");
       const width = parsed.lsd.width, height = parsed.lsd.height;
       if (!width || !height) throw new Error("GIF 이미지 크기를 확인할 수 없습니다.");
+      if (originalGifUrl) URL.revokeObjectURL(originalGifUrl);
+      originalGifUrl = URL.createObjectURL(file);
+      $("original-gif-preview").src = originalGifUrl;
+      $("gif-compare").hidden = false;
+      $("edited-gif-preview").removeAttribute("src");
       clearVideo();
       clearFrames();
       const canvas = document.createElement("canvas");
@@ -1050,7 +1074,11 @@
         const frame = decoded[i];
         if (frame.disposalType === 3 && !previousCanvas) previousCanvas = ctx.getImageData(0, 0, width, height);
         const patch = new ImageData(new Uint8ClampedArray(frame.patch), frame.dims.width, frame.dims.height);
-        ctx.putImageData(patch, frame.dims.left, frame.dims.top);
+        const patchCanvas = document.createElement("canvas");
+        patchCanvas.width = frame.dims.width; patchCanvas.height = frame.dims.height;
+        patchCanvas.getContext("2d").putImageData(patch, 0, 0);
+        // Alpha-composite transparent GIF patch pixels over the existing frame.
+        ctx.drawImage(patchCanvas, frame.dims.left, frame.dims.top);
         const snapshot = document.createElement("canvas");
         snapshot.width = width; snapshot.height = height;
         snapshot.getContext("2d").drawImage(canvas, 0, 0);
@@ -1090,10 +1118,33 @@
     const el = $("edit-tools-status");
     if (el) el.textContent = message;
   }
+  function editFrameIndexes(scopeId) {
+    const scope = $(scopeId) ? $(scopeId).value : "all";
+    return scope === "current" ? [selectedFrameIndex] : frames.map((_, index) => index);
+  }
+  function resizeSelectedFrames() {
+    if (!frames.length || activeVideoUrl) return;
+    const indexes = editFrameIndexes("edit-transform-scope");
+    indexes.forEach(index => {
+      const frame = frames[index]; if (!frame || !frame.source) return;
+      const src = frame.source, sw = src.naturalWidth || src.width, sh = src.naturalHeight || src.height;
+      const width = Math.max(16, Math.min(1280, Number($("edit-resize-width").value) || sw));
+      const heightInput = Number($("edit-resize-height").value) || 0;
+      const height = Math.max(16, Math.min(1280, heightInput || Math.round(width * sh / sw)));
+      const canvas = document.createElement("canvas"); canvas.width = width; canvas.height = height;
+      canvas.getContext("2d").drawImage(src, 0, 0, width, height);
+      frame.source = canvas; frame.thumb = canvas.toDataURL("image/png");
+      frame.textBaseSource = null; delete frame.textOverlay;
+    });
+    renderStrip(); restartPreview();
+    updateEditToolsStatus("Resize 적용 완료 · " + indexes.length + "개 프레임");
+  }
   function cropAllFrames() {
     if(!frames.length||activeVideoUrl)return;
     const ratio=$("crop-ratio").value, mode=$("crop-fill-mode").value, color=$("crop-fill-color").value;
-    frames.forEach(frame=>{
+    const indexes = editFrameIndexes("crop-scope");
+    indexes.forEach(index=>{
+      const frame=frames[index]; if(!frame) return;
       const src=frame.source,sw=src.naturalWidth||src.width,sh=src.naturalHeight||src.height;
       let rw=sw,rh=sh;
       if(ratio!=="original"){const p=ratio.split(":").map(Number);if(sw/sh>p[0]/p[1])rw=sh*p[0]/p[1];else rh=sw*p[1]/p[0];}
@@ -1116,10 +1167,11 @@
     const resolutionScale=$("downsize-resolution").checked?(Number($("downsize-resolution-scale").value)||1):1;
     if(sizeScale!==1||resolutionScale!==1){
       const factor=sizeScale*resolutionScale;
-      frames.forEach(f=>{
+      editFrameIndexes("edit-transform-scope").forEach(index=>{
+        const f=frames[index]; if(!f) return;
         const src=f.source,sw=src.naturalWidth||src.width,sh=src.naturalHeight||src.height;
         const cv=document.createElement("canvas");cv.width=Math.max(1,Math.round(sw*factor));cv.height=Math.max(1,Math.round(sh*factor));
-        cv.getContext("2d").drawImage(src,0,0,cv.width,cv.height);f.source=cv;f.thumb=cv.toDataURL("image/png");
+        cv.getContext("2d").drawImage(src,0,0,cv.width,cv.height);f.source=cv;f.thumb=cv.toDataURL("image/png");f.textBaseSource=null;delete f.textOverlay;
       });
     }
     selectedFrameIndex=Math.min(selectedFrameIndex,Math.max(0,frames.length-1));
@@ -1196,6 +1248,7 @@
     updateEditToolsStatus("변환 완료 · " + frames.length + "개 프레임 · " + Math.round(blob.size/1024) + " KB");
   }
   on("btn-crop-apply","click",cropAllFrames);
+  on("btn-resize-apply","click",resizeSelectedFrames);
   on("btn-downsize","click",applyDownsizing);
   on("btn-rotate-90","click",()=>transformSelectedFrames(90,false,false));
   on("btn-rotate-180","click",()=>transformSelectedFrames(180,false,false));
@@ -1211,7 +1264,7 @@
     $("opt-delay").value=Math.max(20,Math.min(2000,Math.round(base/editSpeedFactor)));
     updateEditToolsStatus("Speed 적용 완료 · "+editSpeedFactor+"배 · 프레임 간격 "+$("opt-delay").value+"ms");
   });
-  on("btn-make", "click", function () { if(currentMode==="edit" && $("edit-format").value!=="gif") convertEditedFrames().catch(e=>updateEditToolsStatus("변환 실패: "+e.message)); else generateGif(true); });
+  on("btn-make", "click", function () { generateGif(true); });
   updateTextEditor();
   updateCount();
   setMode("create");
