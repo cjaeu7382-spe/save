@@ -25,7 +25,7 @@
   let dragFrom = null, previewTimer = 0, objectUrl = "", activeVideoUrl = "", selectedFrameIndex = 0;
   let activeVideoDuration = 0, videoPreviewFrames = [], videoPreviewIndex = 0, videoPreviewDelay = 120, videoPreviewReady = false;
   let pendingAddVideoFile = null, pendingAddVideoDuration = 0, ffmpegInstance = null, gifuctModulePromise = null, editSpeedFactor = 1;
-  let originalGifUrl = "", editedPreviewUrl = "";
+  let originalGifUrl = "", editedPreviewUrl = "", editColorLimit = 256;
 
   function uid() { return Math.random().toString(36).slice(2); }
   function formatTime(seconds) {
@@ -718,7 +718,8 @@
       const perFrameDelays = currentMode === "edit" ? frames.map(f => Math.max(20,Math.round((Number(f.delay)||exportDelay)/(editSpeedFactor||1)))) : null;
       const blob = await window.GifLab.encodeGif(imageDatas, {
         width: size.width, height: size.height, delay: exportDelay, delays: perFrameDelays,
-        loop: Number($("opt-loop").value), dither: $("opt-dither").checked
+        loop: Number($("opt-loop").value), dither: $("opt-dither").checked,
+        colors: currentMode === "edit" ? editColorLimit : 256
       }, function (ratio) {
         const offset = activeVideoUrl ? 0.35 : 0;
         progressBar.style.width = Math.round((offset + ratio * (1 - offset)) * 100) + "%";
@@ -1023,6 +1024,7 @@
       if (originalGifUrl) URL.revokeObjectURL(originalGifUrl);
       if (editedPreviewUrl) URL.revokeObjectURL(editedPreviewUrl);
       originalGifUrl = ""; editedPreviewUrl = "";
+      editSpeedFactor = 1; editColorLimit = 256;
       if ($("gif-compare")) $("gif-compare").hidden = true;
       if ($("result-gif")) $("result-gif").hidden = true;
       if (download) download.hidden = true;
@@ -1163,10 +1165,10 @@
       const kept=frames.filter((_,i)=>i%step===0);
       frames.splice(0,frames.length,...kept);
     }
-    const sizeScale=$("downsize-size").checked?(Number($("edit-downsize").value)||1):1;
+    editColorLimit = $("downsize-size").checked ? Math.max(2, Math.min(256, Number($("edit-downsize").value) || 256)) : 256;
     const resolutionScale=$("downsize-resolution").checked?(Number($("downsize-resolution-scale").value)||1):1;
-    if(sizeScale!==1||resolutionScale!==1){
-      const factor=sizeScale*resolutionScale;
+    if(resolutionScale!==1){
+      const factor=resolutionScale;
       editFrameIndexes("edit-transform-scope").forEach(index=>{
         const f=frames[index]; if(!f) return;
         const src=f.source,sw=src.naturalWidth||src.width,sh=src.naturalHeight||src.height;
@@ -1176,7 +1178,7 @@
     }
     selectedFrameIndex=Math.min(selectedFrameIndex,Math.max(0,frames.length-1));
     renderStrip();restartPreview();
-    updateEditToolsStatus("Downsizing 적용 완료 · 현재 "+frames.length+"개 프레임");
+    updateEditToolsStatus("Downsizing 적용 완료 · 색상 "+editColorLimit+"색 · 현재 "+frames.length+"개 프레임");
   }
   function cutFrames() {
     if (frames.length < 2) return;
