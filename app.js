@@ -136,6 +136,7 @@
       drawTextOverlay(ctx, overlay, canvas.width, canvas.height);
       const baked = ctx.getImageData(0, 0, canvas.width, canvas.height);
       baked.textBaseData = base;
+      baked.textOverlay = overlay;
       videoPreviewFrames[videoIndex] = baked;
       return baked;
     }
@@ -729,6 +730,7 @@
         if (editedPreviewUrl) URL.revokeObjectURL(editedPreviewUrl);
         editedPreviewUrl = URL.createObjectURL(blob);
         $("edited-gif-preview").src = editedPreviewUrl;
+        $("edited-gif-preview").hidden = false;
         $("gif-compare").hidden = false;
         resultGif.hidden = true;
       }
@@ -1024,6 +1026,10 @@
       if (originalGifUrl) URL.revokeObjectURL(originalGifUrl);
       if (editedPreviewUrl) URL.revokeObjectURL(editedPreviewUrl);
       originalGifUrl = ""; editedPreviewUrl = "";
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+      objectUrl = "";
+      $("original-gif-preview").removeAttribute("src");
+      $("edited-gif-preview").removeAttribute("src");
       editSpeedFactor = 1; editColorLimit = 256;
       if ($("gif-compare")) $("gif-compare").hidden = true;
       if ($("result-gif")) $("result-gif").hidden = true;
@@ -1053,6 +1059,14 @@
     if (!file) return;
     const status = $("edit-gif-status");
     status.textContent = "GIF 프레임을 분석하고 있습니다…";
+    editSpeedFactor = 1; editColorLimit = 256;
+    if (editedPreviewUrl) URL.revokeObjectURL(editedPreviewUrl);
+    editedPreviewUrl = "";
+    $("edited-gif-preview").removeAttribute("src");
+    $("edited-gif-preview").hidden = true;
+    if (objectUrl) URL.revokeObjectURL(objectUrl);
+    objectUrl = "";
+    download.hidden = true;
     $("edit-gif-input").disabled = true;
     try {
       const api = await loadGifuct();
