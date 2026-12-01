@@ -80,8 +80,13 @@ const { chromium } = require("playwright");
     }, { timeout: 45000 });
     assert.equal(await page.locator("#gif-compare").isVisible(), true);
     await page.locator("#edit-format").selectOption("gif");
-    const gifDownloadPromise = page.waitForEvent("download", { timeout: 45000 });
     await page.locator("#btn-make").click();
+    await page.waitForFunction(() => {
+      const link = document.querySelector("#download");
+      return link && !link.hidden && link.download === "frame-lab.gif";
+    }, { timeout: 45000 });
+    const gifDownloadPromise = page.waitForEvent("download", { timeout: 45000 });
+    await page.locator("#download").click();
     const gifDownload = await gifDownloadPromise;
     assert.equal(gifDownload.suggestedFilename(), "frame-lab.gif");
 
