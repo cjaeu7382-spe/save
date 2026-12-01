@@ -1,0 +1,65 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+
+const root = path.resolve(__dirname, "..");
+const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
+const app = fs.readFileSync(path.join(root, "app.js"), "utf8");
+const encoder = fs.readFileSync(path.join(root, "encoder.js"), "utf8");
+
+test("HTML has unique IDs and every app.js ID reference exists", () => {
+  const ids = [...html.matchAll(/\\bid="([^"]+)"/g)].map(match => match[1]);
+  assert.equal(ids.length, new Set(ids).size, "duplicate HTML id found");
+  const idSet = new Set(ids);
+  const references = [...app.matchAll(/\\$\\(["']([^"']+)["']\\)/g)].map(match => match[1]);
+  const missing = [...new Set(references.filter(id => !idSet.has(id)))];
+  assert.deepEqual(missing, [], "app.js references missing HTML IDs");
+});
+
+test("all requested editor controls and preview elements are present", () => {
+  const required = [
+    "tab-create", "tab-edit", "edit-gif-input", "btn-resize-apply",
+    "btn-downsize", "btn-crop-apply", "btn-rotate-90", "btn-rotate-180",
+    "btn-rotate-270", "btn-flip-horizontal", "btn-flip-vertical",
+    "btn-edit-speed", "btn-cut-apply", "btn-edit-reverse", "btn-optimize",
+    "btn-text-apply", "gif-compare", "original-gif-preview", "edited-gif-preview"
+  ];
+  for (const id of required) assert.match(html, new RegExp('id="' + id + '"'));
+  for (const marker of [
+    "function resizeSelectedFrames", "function applyDownsizing",
+    "function cropAllFrames", "function transformSelectedFrames",
+    "function optimizeEditFrames", "function reverseEditFrames",
+    "function cutFrames", "function downloadEditedOutput"
+  ]) assert.ok(app.includes(marker), "missing implementation: " + marker);
+  assert.match(html, /<option value="mp4">MP4 동영상<\\/option>/);
+  assert.match(html, /<option value="jpg">JPG 이미지 묶음\\(ZIP\\)<\\/option>/);
+});
+
+test("GIF encoder writes the requested delay for each frame", async () => {
+  global.window = global;
+  delete global.GifLab;
+  require("../encoder.js");
+  const frame = {
+    width: 2,
+    height: 2,
+    data: new Uint8ClampedArray([
+      255, 0, 0, 255, 0, 255, 0, 255,
+      0, 0, 255, 255, 255, 255, 255, 255
+    ])
+  };
+  const blob = await global.GifLab.encodeGif([frame, frame], {
+    width: 2, height: 2, delay: 120, delays: [80, 250], loop: 0, dither: false
+  });
+  const bytes = Buffer.from(await blob.arrayBuffer());
+  assert.equal(bytes.subarray(0, 6).toString("ascii"), "GIF89a");
+  const marker = Buffer.from([0x21, 0xf9, 0x04, 0x04]);
+  const delays = [];
+  let offset = 0;
+  while ((offset = bytes.indexOf(marker, offset)) !== -1) {
+    delays.push(bytes[offset + 4] | (bytes[offset + 5] << 8));
+    offset += marker.length;
+  }
+  assert.deepEqual(delays, [8, 25], "frame delays must be encoded in 1/100 second units");
+  assert.equal((bytes.toString("latin1").match(/,/g) || []).length, 2, "expected two image frames");
+});
