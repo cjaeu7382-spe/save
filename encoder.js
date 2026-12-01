@@ -321,10 +321,13 @@
     const delay = Math.max(2, Math.round((options.delay || 100) / 10));
     const loop = options.loop;
     const paletteSize = 256;
+    const activeColors = Math.max(2, Math.min(paletteSize, Number(options.colors) || paletteSize));
     const colorBits = 8;
 
     const samples = samplePixels(frames, 40000);
-    const palette = medianCutPalette(samples, paletteSize);
+    const palette = medianCutPalette(samples, activeColors);
+    const globalPalette = palette.slice();
+    while (globalPalette.length < paletteSize) globalPalette.push([0, 0, 0]);
 
     const bytes = [];
     bytes.push(71, 73, 70, 56, 57, 97);
@@ -332,7 +335,7 @@
     writeU16(bytes, height);
     bytes.push(0xf7, 0, 0);
     for (let i = 0; i < paletteSize; i++) {
-      const c = palette[i] || [0, 0, 0];
+      const c = globalPalette[i] || [0, 0, 0];
       bytes.push(c[0], c[1], c[2]);
     }
 
