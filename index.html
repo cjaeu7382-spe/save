@@ -90,6 +90,10 @@
           <button type="button" id="btn-preview-gif" class="ghost" disabled hidden>생성할 GIF 미리보기</button>
           <button type="button" id="btn-make" class="primary" disabled>GIF 만들기</button>
           <div class="progress" hidden id="progress"><div class="progress-bar" id="progress-bar"></div><span id="progress-text">인코딩 중</span></div>
+          <div class="gif-compare" id="gif-compare" hidden>
+            <figure><figcaption>편집 전 · 원본 GIF</figcaption><img id="original-gif-preview" alt="편집 전 원본 GIF" /></figure>
+            <figure><figcaption>편집 후 · 결과 미리보기</figcaption><img id="edited-gif-preview" alt="편집 후 GIF" /></figure>
+          </div>
           <img id="result-gif" class="result-gif" alt="생성된 GIF" hidden />
           <a id="download" class="download" hidden>GIF 다운로드</a>
         </div>
@@ -117,7 +121,7 @@
         </form>
         <section class="text-editor advanced-gif-tools" aria-label="GIF 추가 편집 도구">
           <div class="section-heading"><div><p class="eyebrow">GIF TOOLS</p><h2>GIF 편집 도구</h2></div><span>업로드한 GIF에 적용</span></div>
-          <h3>Resize / Downsizing</h3>
+          <h3>Resize</h3>
           <div class="tool-grid">
             <label>가로(px)<input id="edit-resize-width" type="number" min="16" max="1280" value="480"></label>
             <label>세로(px)<input id="edit-resize-height" type="number" min="0" max="1280" value="0"><small>0이면 비율 유지</small></label>
@@ -128,9 +132,12 @@
             <label class="tool-check"><input id="downsize-resolution" type="checkbox"> 해상도 낮추기</label>
             <label>해상도 배율<select id="downsize-resolution-scale"><option value="0.9">90%</option><option value="0.75">75%</option><option value="0.5" selected>50%</option><option value="0.25">25%</option></select></label>
           </div>
+          <div class="tool-actions"><button type="button" class="primary" id="btn-resize-apply">Resize 적용</button></div>
+          <h3>Downsizing</h3>
           <div class="tool-actions"><button type="button" class="ghost" id="btn-downsize">Downsizing 적용</button></div>
           <h3>Crop</h3>
           <div class="tool-grid">
+            <label>적용 범위<select id="crop-scope"><option value="all" selected>전체 프레임</option><option value="current">선택한 프레임만</option></select></label>
             <label>Crop 비율<select id="crop-ratio"><option value="original">원본 비율</option><option value="1:1">1:1 정사각형</option><option value="4:3">4:3</option><option value="16:9">16:9</option><option value="9:16">9:16 세로</option><option value="3:2">3:2</option><option value="2:3">2:3</option></select></label>
             <label>빈 공간 처리<select id="crop-fill-mode"><option value="solid">단색으로 채우기</option><option value="zoom">이미지를 확대해 채우기</option></select></label>
             <label>배경색<input id="crop-fill-color" type="color" value="#000000"></label>
