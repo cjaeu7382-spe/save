@@ -345,8 +345,11 @@
 
     for (let f = 0; f < frames.length; f++) {
       const indexes = mapPixels(frames[f], palette, options.dither);
+      // Preserve per-frame GIF timing when editing an existing animation.
+      const frameDelay = options.delays && Number.isFinite(Number(options.delays[f]))
+        ? Math.max(2, Math.round(Number(options.delays[f]) / 10)) : delay;
       // Disposal 1 (do not dispose): each frame is a full image.
-      bytes.push(0x21, 0xf9, 4, 0x04, delay & 255, (delay >> 8) & 255, 0, 0);
+      bytes.push(0x21, 0xf9, 4, 0x04, frameDelay & 255, (frameDelay >> 8) & 255, 0, 0);
       bytes.push(0x2c);
       writeU16(bytes, 0);
       writeU16(bytes, 0);
