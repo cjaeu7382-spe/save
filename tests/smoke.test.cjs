@@ -38,6 +38,7 @@ test("all requested editor controls and preview elements are present", () => {
 test("GIF encoder writes the requested delay for each frame", async () => {
   global.window = global;
   delete global.GifLab;
+  delete require.cache[require.resolve("../encoder.js")];
   require("../encoder.js");
   const frame = {
     width: 2,
@@ -65,6 +66,7 @@ test("GIF encoder writes the requested delay for each frame", async () => {
 test("GIF encoder respects a reduced color palette", async () => {
   global.window = global;
   delete global.GifLab;
+  delete require.cache[require.resolve("../encoder.js")];
   require("../encoder.js");
   const frame = {
     width: 2,
