@@ -9,6 +9,7 @@ on:
 jobs:
   validate:
     runs-on: ubuntu-latest
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -21,3 +22,20 @@ jobs:
           node --check gif-jpg-worker.js
       - name: Run editor smoke tests
         run: node --test tests/smoke.test.cjs
+      - name: Install Chromium test browser
+        run: |
+          npm install --no-save --package-lock=false playwright
+          npx playwright install --with-deps chromium
+      - name: Create animated GIF fixture
+        run: node tests/create-fixture.cjs
+      - name: Start local test server
+        run: |
+          python3 -m http.server 4173 --bind 127.0.0.1 > /tmp/frame-lab-server.log 2>&1 &
+          for attempt in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:4173/ > /dev/null; then exit 0; fi
+            sleep 1
+          done
+          cat /tmp/frame-lab-server.log
+          exit 1
+      - name: Run browser workflow tests
+        run: node tests/browser-smoke.cjs
