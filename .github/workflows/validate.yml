@@ -1,0 +1,23 @@
+name: Frame Lab validation
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check JavaScript syntax
+        run: |
+          node --check app.js
+          node --check encoder.js
+          node --check gif-jpg-worker.js
+      - name: Run editor smoke tests
+        run: node --test tests/smoke.test.cjs
