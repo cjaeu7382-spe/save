@@ -6,13 +6,12 @@ const path = require("node:path");
 const root = path.resolve(__dirname, "..");
 const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
 const app = fs.readFileSync(path.join(root, "app.js"), "utf8");
-const encoder = fs.readFileSync(path.join(root, "encoder.js"), "utf8");
 
 test("HTML has unique IDs and every app.js ID reference exists", () => {
-  const ids = [...html.matchAll(/\\bid="([^"]+)"/g)].map(match => match[1]);
+  const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map(match => match[1]);
   assert.equal(ids.length, new Set(ids).size, "duplicate HTML id found");
   const idSet = new Set(ids);
-  const references = [...app.matchAll(/\\$\\(["']([^"']+)["']\\)/g)].map(match => match[1]);
+  const references = [...app.matchAll(/\$\(["']([^"']+)["']\)/g)].map(match => match[1]);
   const missing = [...new Set(references.filter(id => !idSet.has(id)))];
   assert.deepEqual(missing, [], "app.js references missing HTML IDs");
 });
@@ -32,8 +31,8 @@ test("all requested editor controls and preview elements are present", () => {
     "function optimizeEditFrames", "function reverseEditFrames",
     "function cutFrames", "function downloadEditedOutput"
   ]) assert.ok(app.includes(marker), "missing implementation: " + marker);
-  assert.match(html, /<option value="mp4">MP4 동영상<\\/option>/);
-  assert.match(html, /<option value="jpg">JPG 이미지 묶음\\(ZIP\\)<\\/option>/);
+  assert.ok(html.includes('<option value="mp4">MP4 동영상</option>'));
+  assert.ok(html.includes('<option value="jpg">JPG 이미지 묶음(ZIP)</option>'));
 });
 
 test("GIF encoder writes the requested delay for each frame", async () => {
