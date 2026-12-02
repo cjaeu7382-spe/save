@@ -43,8 +43,15 @@
     return parts.length === 2 ? Number(parts[0]) * 60 + Number(parts[1]) : Number(parts[0]) * 3600 + Number(parts[1]) * 60 + Number(parts[2]);
   }
   function updateCount() {
+    const hasUploadedSource = !!activeVideoUrl || frames.length > 0;
     const count = activeVideoUrl ? "영상 구간 선택" : "프레임 " + frames.length;
     frameCount.textContent = count;
+    // Keep creation controls out of sight until an image or video is loaded.
+    ["btn-add", "btn-reverse", "btn-clear", "frame-count"].forEach(function (id) {
+      const control = $(id);
+      if (control) control.hidden = !hasUploadedSource;
+    });
+    btnMake.hidden = !hasUploadedSource;
     btnMake.disabled = activeVideoUrl ? (!validVideoRange() || (videoPreviewReady && videoPreviewFrames.length < 1)) : frames.length < 1;
     const previewButton = $("btn-preview-gif");
     if (previewButton) {
