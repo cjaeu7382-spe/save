@@ -684,3 +684,15 @@ h2 {
   .video-range, .add-video-range { padding: clamp(12px, 3vw, 18px); }
   .range-fields, .range-sliders { gap: 9px; }
 }
+
+
+/* In create mode, let the frame workspace and GIF button use the full
+   stage width, matching the source upload dropzone above. */
+.stage:has(#generator-source-panel:not([hidden])) .editor-workbench {
+  grid-template-columns: minmax(0, 1fr);
+}
+.stage:has(#generator-source-panel:not([hidden])) #frame-workspace,
+.stage:has(#generator-source-panel:not([hidden])) .export {
+  width: 100%;
+  min-width: 0;
+}
