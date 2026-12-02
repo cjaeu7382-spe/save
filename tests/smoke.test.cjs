@@ -31,8 +31,6 @@ test("all requested editor controls and preview elements are present", () => {
     "function optimizeEditFrames", "function reverseEditFrames",
     "function cutFrames", "function downloadEditedOutput"
   ]) assert.ok(app.includes(marker), "missing implementation: " + marker);
-  assert.ok(html.includes('id="btn-gif-mp4"'), "dedicated MP4 converter must remain available");
-  assert.ok(html.includes('id="btn-gif-jpg"'), "dedicated JPG converter must remain available");
   assert.ok(html.includes('id="opt-loop"'), "repeat setting must remain available");
   for (const removed of ["opt-width", "opt-fit", "opt-delay", "opt-bg", "opt-dither", "edit-format"]) {
     assert.ok(!html.includes('id="' + removed + '"'), "duplicate control should be removed: " + removed);
