@@ -47,6 +47,11 @@ test("GIF editing buttons and Resize fields share consistent dimensions and spac
   assert.match(css, /\.advanced-gif-tools \.tool-grid\s*\{[\s\S]*?row-gap:\s*14px/);
 });
 
+test("selected frame highlight is drawn inside the card and cannot be clipped", () => {
+  const css = fs.readFileSync(path.join(root, "styles.css"), "utf8");
+  assert.match(css, /\.frame-card\.active\s*\{[^}]*outline:\s*none;[^}]*border:\s*2px solid var\(--accent\);[^}]*box-sizing:\s*border-box;/);
+});
+
 test("GIF encoder writes the requested delay for each frame", async () => {
   global.window = global;
   delete global.GifLab;
