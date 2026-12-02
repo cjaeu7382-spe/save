@@ -39,6 +39,14 @@ test("all requested editor controls and preview elements are present", () => {
   }
 });
 
+test("GIF editing buttons and Resize fields share consistent dimensions and spacing", () => {
+  const css = fs.readFileSync(path.join(root, "styles.css"), "utf8");
+  assert.match(css, /\.advanced-gif-tools \.tool-grid button,[\s\S]*?\.advanced-gif-tools \.tool-actions button\s*\{[\s\S]*?height:\s*42px/);
+  assert.match(css, /\.advanced-gif-tools \.tool-grid input:not\(\[type="checkbox"\]\),[\s\S]*?\.advanced-gif-tools \.tool-grid select\s*\{[\s\S]*?height:\s*42px/);
+  assert.match(css, /\.advanced-gif-tools \.tool-actions\s*\{[\s\S]*?margin-top:\s*9px/);
+  assert.match(css, /\.advanced-gif-tools \.tool-grid\s*\{[\s\S]*?row-gap:\s*14px/);
+});
+
 test("GIF encoder writes the requested delay for each frame", async () => {
   global.window = global;
   delete global.GifLab;
