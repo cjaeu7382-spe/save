@@ -204,7 +204,7 @@
     const output = document.createElement("canvas");
     output.width = width; output.height = height;
     const ctx = output.getContext("2d");
-    ctx.fillStyle = $("opt-bg").value || "#111111";
+    ctx.fillStyle = DEFAULT_BACKGROUND || "#111111";
     ctx.fillRect(0, 0, width, height);
     const scale = Math.min(width / turned.width, height / turned.height);
     const drawWidth = turned.width * scale, drawHeight = turned.height * scale;
@@ -333,8 +333,12 @@
       if (frames.length && $("btn-sample")) $("btn-sample").hidden = true;
     } catch (error) { alert(error.message || "파일을 불러오지 못했습니다."); }
   }
+  const DEFAULT_OUTPUT_WIDTH = 480;
+  const DEFAULT_FRAME_DELAY = 120;
+  const DEFAULT_FIT_MODE = "contain";
+  const DEFAULT_BACKGROUND = "#111111";
   function outputSize(source) {
-    const width = Math.max(16, Math.min(1280, Number($("opt-width").value) || 480));
+    const width = DEFAULT_OUTPUT_WIDTH;
     if (!source) return { width: width, height: Math.round(width * 0.66) };
     const sw = source.videoWidth || source.naturalWidth || source.width;
     const sh = source.videoHeight || source.naturalHeight || source.height;
@@ -408,7 +412,7 @@
       const end = Number.isFinite(selectedEnd) ? selectedEnd : duration;
       if (start < 0 || end > duration || end <= start) throw new Error("추가 영상의 시작·종료 시간을 확인해 주세요.");
       const clipDuration = end - start;
-      const delay = Math.max(20, Number($("opt-delay").value) || 120);
+      const delay = Math.max(20, DEFAULT_FRAME_DELAY);
       const count = Math.max(2, Math.min(180, Math.ceil(clipDuration * 1000 / delay)));
       const canvas = document.createElement("canvas"); canvas.width = width; canvas.height = height;
       const ctx = canvas.getContext("2d", { willReadFrequently: true }), output = [];
@@ -423,7 +427,7 @@
           });
         }
         await new Promise(function (resolve) { requestAnimationFrame(function () { requestAnimationFrame(resolve); }); });
-        drawFitted(ctx, video, width, height, $("opt-fit").value, $("opt-bg").value);
+        drawFitted(ctx, video, width, height, DEFAULT_FIT_MODE, DEFAULT_BACKGROUND);
         output.push(ctx.getImageData(0, 0, width, height));
       }
       return output;
@@ -433,7 +437,7 @@
     const start = parseTime($("range-start").value), end = parseTime($("range-end").value);
     if (!validVideoRange()) throw new Error("시작 시간과 종료 시간을 올바르게 설정하세요.");
     sourceVideo.pause();
-    const targetDelay = Math.max(20, Number($("opt-delay").value) || 120);
+    const targetDelay = Math.max(20, DEFAULT_FRAME_DELAY);
     const durationMs = (end - start) * 1000;
     const count = Math.max(2, Math.min(180, Math.ceil(durationMs / targetDelay)));
     // Keep the exported GIF duration aligned with the selected video interval,
@@ -445,17 +449,14 @@
     for (let i = 0; i < count; i++) {
       const time = start + (end - start) * i / count;
       await seekVideo(Math.min(time, end - 0.001));
-      drawFitted(ctx, sourceVideo, size.width, size.height, $("opt-fit").value, $("opt-bg").value);
+      drawFitted(ctx, sourceVideo, size.width, size.height, DEFAULT_FIT_MODE, DEFAULT_BACKGROUND);
       data.push(ctx.getImageData(0, 0, size.width, size.height));
       progressBar.style.width = Math.round((i + 1) / count * 35) + "%";
       progressText.textContent = "영상 프레임 추출 " + (i + 1) + " / " + count;
     }
     return { imageDatas: data, size: size, delay: frameDelay };
   }
-  ["opt-width", "opt-delay", "opt-fit", "opt-bg"].forEach(function (id) {
-    on(id, "input", function () { videoPreviewFrames = []; videoPreviewReady = false; $("video-frame-preview").hidden = true; });
-    on(id, "change", function () { videoPreviewFrames = []; videoPreviewReady = false; $("video-frame-preview").hidden = true; });
-  });
+  // Duplicate output controls removed; stable defaults are used for generation.
   on("btn-add", "click", function () { const input = $("frame-add-input"); if (input) input.click(); });
   on("btn-sample", "click", async function () {
     clearVideo();
@@ -488,7 +489,7 @@
             const width = videoPreviewFrames[0].width, height = videoPreviewFrames[0].height;
             const canvas = document.createElement("canvas"); canvas.width = width; canvas.height = height;
             const ctx = canvas.getContext("2d", { willReadFrequently: true });
-            drawFitted(ctx, loaded.source, width, height, $("opt-fit").value, $("opt-bg").value);
+            drawFitted(ctx, loaded.source, width, height, DEFAULT_FIT_MODE, DEFAULT_BACKGROUND);
             videoPreviewFrames.push(ctx.getImageData(0, 0, width, height));
             if (loaded.revokeThumb) URL.revokeObjectURL(loaded.thumb);
           } else frames.push(await loadImageFile(file));
@@ -573,7 +574,7 @@
         }
         width = videoPreviewFrames[0].width; height = videoPreviewFrames[0].height;
       } else {
-        const base = frames.length ? outputSize(frames[0].source) : { width: Math.max(16, Number($("opt-width").value) || 480), height: 320 };
+        const base = frames.length ? outputSize(frames[0].source) : { width: Math.max(16, DEFAULT_OUTPUT_WIDTH), height: 320 };
         width = base.width; height = base.height;
       }
       const added = await extractFramesFromFile(pendingAddVideoFile, width, height, start, end);
@@ -643,7 +644,7 @@
     sourceVideo.addEventListener("timeupdate", check);
   });
   async function downloadEditedOutput(gifBlob, imageDatas) {
-    const format=$("edit-format").value;
+    const format="gif";
     if(format==="gif") return false;
     if(format==="jpg") {
       if(!window.JSZip) throw new Error("JPG ZIP 변환 라이브러리를 불러오지 못했습니다.");
@@ -689,7 +690,7 @@
     progressBar.style.width = "0%";
     progressText.textContent = makeDownload ? "GIF 생성 준비 중" : "미리보기 생성 중";
     try {
-      let imageDatas, size, exportDelay = Number($("opt-delay").value) || 120;
+      let imageDatas, size, exportDelay = DEFAULT_FRAME_DELAY;
       if (activeVideoUrl) {
         if (videoPreviewReady) {
           imageDatas = videoPreviewFrames;
@@ -707,7 +708,7 @@
           const heightValue=Number($("edit-resize-height").value)||0;
           size={width:width,height:Math.max(16,Math.min(1280,heightValue||Math.round(width*sh/sw)))};
         }
-        const fit = $("opt-fit").value, bg = $("opt-bg").value;
+        const fit = DEFAULT_FIT_MODE, bg = DEFAULT_BACKGROUND;
         const canvas = document.createElement("canvas"); canvas.width = size.width; canvas.height = size.height;
         const ctx = canvas.getContext("2d", { willReadFrequently: true }); imageDatas = [];
         for (let i = 0; i < frames.length; i++) {
@@ -719,7 +720,7 @@
       const perFrameDelays = currentMode === "edit" ? frames.map(f => Math.max(20,Math.round((Number(f.delay)||exportDelay)/(editSpeedFactor||1)))) : null;
       const blob = await window.GifLab.encodeGif(imageDatas, {
         width: size.width, height: size.height, delay: exportDelay, delays: perFrameDelays,
-        loop: Number($("opt-loop").value), dither: $("opt-dither").checked,
+        loop: Number($("opt-loop").value), dither: false,
         colors: currentMode === "edit" ? editColorLimit : 256
       }, function (ratio) {
         const offset = activeVideoUrl ? 0.35 : 0;
@@ -1108,10 +1109,8 @@
           previousCanvas = null;
         }
       }
-      $("opt-width").value = Math.min(1280, width);
       $("edit-resize-width").value = Math.min(1280, width);
       $("edit-resize-height").value = 0;
-      $("opt-delay").value = Math.max(20, Math.round(totalDelay / decoded.length));
       selectedFrameIndex = 0;
       $("frame-workspace").hidden = false;
       $("editor-tools").hidden = false;
@@ -1225,7 +1224,7 @@
     }
     for(let i=frames.length-1;i>0;i--){
       if(samePixels(frames[i-1],frames[i])){
-        frames[i-1].delay=(Number(frames[i-1].delay)||Number($("opt-delay").value)||100)+(Number(frames[i].delay)||Number($("opt-delay").value)||100);
+        frames[i-1].delay=(Number(frames[i-1].delay)||DEFAULT_FRAME_DELAY)+(Number(frames[i].delay)||DEFAULT_FRAME_DELAY);
         frames.splice(i,1);removed++;
       }
     }
@@ -1234,7 +1233,7 @@
     updateEditToolsStatus("Optimize 완료 · 화면이 완전히 동일한 연속 프레임 "+removed+"개 제거. 프레임 표시 시간은 유지하도록 합쳤습니다.");
   }
   async function convertEditedFrames() {
-    const format=$("edit-format").value;
+    const format="gif";
     if(format==="gif") { await generateGif(true); return; }
     if(!window.JSZip) { updateEditToolsStatus("ZIP 변환 라이브러리를 불러오지 못했습니다."); return; }
     if(!frames.length) return;
@@ -1248,7 +1247,7 @@
     for(let i=0;i<frames.length;i++){
       const src=frames[i].source, sw=src.naturalWidth||src.width, sh=src.naturalHeight||src.height;
       const cv=document.createElement("canvas"); cv.width=targetW; cv.height=targetH;
-      const cx=cv.getContext("2d"); cx.fillStyle=$("opt-bg").value; cx.fillRect(0,0,targetW,targetH);
+      const cx=cv.getContext("2d"); cx.fillStyle=DEFAULT_BACKGROUND; cx.fillRect(0,0,targetW,targetH);
       const scaleFit=Math.min(targetW/sw,targetH/sh), dw=sw*scaleFit, dh=sh*scaleFit;
       cx.drawImage(src,(targetW-dw)/2,(targetH-dh)/2,dw,dh);
       const mime=format==="webp"?"image/webp":"image/png";
@@ -1276,9 +1275,7 @@
   on("btn-optimize","click",optimizeEditFrames);
   on("btn-edit-speed","click",function(){
     editSpeedFactor=Number($("edit-speed").value)||1;
-    const base=Math.max(20,Number($("opt-delay").value)||120);
-    $("opt-delay").value=Math.max(20,Math.min(2000,Math.round(base/editSpeedFactor)));
-    updateEditToolsStatus("Speed 적용 완료 · "+editSpeedFactor+"배 · 프레임 간격 "+$("opt-delay").value+"ms");
+    updateEditToolsStatus("Speed 적용 완료 · "+editSpeedFactor+"배 · 프레임 시간에 반영");
   });
   on("btn-make", "click", function () { generateGif(true); });
   updateTextEditor();
