@@ -26,6 +26,7 @@
   let activeVideoDuration = 0, videoPreviewFrames = [], videoPreviewIndex = 0, videoPreviewDelay = 120, videoPreviewReady = false;
   let pendingAddVideoFile = null, pendingAddVideoDuration = 0, ffmpegInstance = null, gifuctModulePromise = null, editSpeedFactor = 1;
   let originalGifUrl = "", editedPreviewUrl = "", editColorLimit = 256;
+  let originalCompareFrames = [], compareAnimationId = 0;
 
   function uid() { return Math.random().toString(36).slice(2); }
   function formatTime(seconds) {
@@ -679,6 +680,39 @@
     }
     return false;
   }
+  function startSynchronizedCompare(originalFrames, editedFrames, delays) {
+    const compare = $("gif-compare");
+    const originalCanvas = $("original-gif-preview"), editedCanvas = $("edited-gif-preview");
+    if (!compare || !originalFrames.length || !editedFrames.length) return;
+    if (compareAnimationId) cancelAnimationFrame(compareAnimationId);
+    const count = Math.min(originalFrames.length, editedFrames.length);
+    const frameDelays = Array.from({ length: count }, function (_, i) { return Math.max(20, Number(delays[i]) || 100); });
+    const cumulative = [0];
+    frameDelays.forEach(function (delay) { cumulative.push(cumulative[cumulative.length - 1] + delay); });
+    const totalDuration = cumulative[count];
+    originalCanvas.width = originalFrames[0].width; originalCanvas.height = originalFrames[0].height;
+    editedCanvas.width = editedFrames[0].width; editedCanvas.height = editedFrames[0].height;
+    const originalCtx = originalCanvas.getContext("2d"), editedCtx = editedCanvas.getContext("2d");
+    compare.hidden = false;
+    const startedAt = performance.now();
+    let previousIndex = -1;
+    function tick(now) {
+      const elapsed = (now - startedAt) % totalDuration;
+      let index = 0;
+      while (index < count - 1 && elapsed >= cumulative[index + 1]) index++;
+      if (index !== previousIndex) {
+        originalCtx.clearRect(0, 0, originalCanvas.width, originalCanvas.height);
+        originalCtx.drawImage(originalFrames[index], 0, 0, originalCanvas.width, originalCanvas.height);
+        editedCtx.putImageData(editedFrames[index], 0, 0);
+        originalCanvas.dataset.frameIndex = String(index);
+        editedCanvas.dataset.frameIndex = String(index);
+        previousIndex = index;
+      }
+      compareAnimationId = requestAnimationFrame(tick);
+    }
+    compareAnimationId = requestAnimationFrame(tick);
+  }
+
   async function generateGif(makeDownload) {
     if (activeVideoUrl ? (!validVideoRange() || (videoPreviewReady && videoPreviewFrames.length < 2)) : frames.length < 2) return;
     const previewButton = $("btn-preview-gif");
@@ -730,9 +764,7 @@
       if (currentMode === "edit") {
         if (editedPreviewUrl) URL.revokeObjectURL(editedPreviewUrl);
         editedPreviewUrl = URL.createObjectURL(blob);
-        $("edited-gif-preview").src = editedPreviewUrl;
-        $("edited-gif-preview").hidden = false;
-        $("gif-compare").hidden = false;
+        startSynchronizedCompare(originalCompareFrames, imageDatas, perFrameDelays || frames.map(function (f) { return Math.max(20, Number(f.delay) || exportDelay); }));
         resultGif.hidden = true;
       }
       if (makeDownload && currentMode === "edit" && await downloadEditedOutput(blob,imageDatas)) { resultGif.hidden=true; download.hidden=true; progressText.textContent="변환 및 다운로드 완료"; return; }
@@ -1026,6 +1058,8 @@
       clearFrames();
       if (originalGifUrl) URL.revokeObjectURL(originalGifUrl);
       if (editedPreviewUrl) URL.revokeObjectURL(editedPreviewUrl);
+      if (compareAnimationId) cancelAnimationFrame(compareAnimationId);
+      compareAnimationId = 0; originalCompareFrames = [];
       originalGifUrl = ""; editedPreviewUrl = "";
       if (objectUrl) URL.revokeObjectURL(objectUrl);
       objectUrl = "";
@@ -1063,8 +1097,11 @@
     editSpeedFactor = 1; editColorLimit = 256;
     if (editedPreviewUrl) URL.revokeObjectURL(editedPreviewUrl);
     editedPreviewUrl = "";
-    $("edited-gif-preview").removeAttribute("src");
-    $("edited-gif-preview").hidden = true;
+    if (compareAnimationId) cancelAnimationFrame(compareAnimationId);
+    compareAnimationId = 0;
+    $("gif-compare").hidden = true;
+    $("original-gif-preview").dataset.frameIndex = "";
+    $("edited-gif-preview").dataset.frameIndex = "";
     if (objectUrl) URL.revokeObjectURL(objectUrl);
     objectUrl = "";
     download.hidden = true;
@@ -1078,9 +1115,9 @@
       if (!width || !height) throw new Error("GIF 이미지 크기를 확인할 수 없습니다.");
       if (originalGifUrl) URL.revokeObjectURL(originalGifUrl);
       originalGifUrl = URL.createObjectURL(file);
-      $("original-gif-preview").src = originalGifUrl;
-      $("gif-compare").hidden = false;
-      $("edited-gif-preview").removeAttribute("src");
+      if (compareAnimationId) cancelAnimationFrame(compareAnimationId);
+      compareAnimationId = 0;
+      $("gif-compare").hidden = true;
       clearVideo();
       clearFrames();
       const canvas = document.createElement("canvas");
@@ -1109,6 +1146,14 @@
           previousCanvas = null;
         }
       }
+      originalCompareFrames = frames.map(function (item) {
+        const copy = document.createElement("canvas");
+        copy.width = item.source.width; copy.height = item.source.height;
+        copy.getContext("2d").drawImage(item.source, 0, 0);
+        return copy;
+      });
+      $("original-gif-preview").width = width; $("original-gif-preview").height = height;
+      $("edited-gif-preview").width = width; $("edited-gif-preview").height = height;
       $("edit-resize-width").value = Math.min(1280, width);
       $("edit-resize-height").value = 0;
       selectedFrameIndex = 0;
