@@ -24,7 +24,7 @@
   const frames = [];
   let dragFrom = null, previewTimer = 0, objectUrl = "", activeVideoUrl = "", selectedFrameIndex = 0;
   let activeVideoDuration = 0, videoPreviewFrames = [], videoPreviewIndex = 0, videoPreviewDelay = 120, videoPreviewReady = false;
-  let pendingAddVideoFile = null, pendingAddVideoDuration = 0, ffmpegInstance = null, gifuctModulePromise = null, editSpeedFactor = 1;
+  let pendingAddVideoFile = null, pendingAddVideoDuration = 0, gifuctModulePromise = null, editSpeedFactor = 1;
   let originalGifUrl = "", editedPreviewUrl = "", editColorLimit = 256;
   let originalCompareFrames = [], compareAnimationId = 0;
 
@@ -939,116 +939,6 @@
       updateCount();
     }
   });
-
-  on("convert-gif-input", "change", function () {
-    const file = this.files && this.files[0];
-    $("btn-gif-jpg").disabled = !file; $("btn-gif-mp4").disabled = !file;
-    $("converter-status").textContent = file ? file.name + " 선택됨 · 변환 방식을 선택하세요." : "GIF 파일을 선택해 주세요.";
-  });
-  async function loadGifuct() {
-    if (window.gifuct && window.gifuct.parseGIF && window.gifuct.decompressFrames) return window.gifuct;
-    if (!gifuctModulePromise) {
-      gifuctModulePromise = import("https://cdn.jsdelivr.net/npm/gifuct-js@2.1.2/+esm").then(function (mod) {
-        const api = { parseGIF: mod.parseGIF, decompressFrames: mod.decompressFrames };
-        if (!api.parseGIF || !api.decompressFrames) throw new Error("GIF 디코더 모듈의 함수를 찾을 수 없습니다.");
-        return api;
-      }).catch(function (error) {
-        gifuctModulePromise = null;
-        throw new Error("GIF 디코더를 불러오지 못했습니다: " + (error.message || error));
-      });
-    }
-    return gifuctModulePromise;
-  }
-  function triggerBlobDownload(blob, filename) {
-    if (!blob || !blob.size) throw new Error("변환 결과 파일이 비어 있습니다.");
-    const url = URL.createObjectURL(blob), link = document.createElement("a");
-    link.href = url; link.download = filename; link.style.display = "none";
-    document.body.appendChild(link); link.click(); link.remove();
-    setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
-  }
-  async function convertGifToJpg() {
-    const file = $("convert-gif-input").files[0]; if (!file) return;
-    const status = $("converter-status"), button = $("btn-gif-jpg");
-    button.disabled = true; $("btn-gif-mp4").disabled = true;
-    let worker = null;
-    try {
-      if (!("Worker" in window) || !("OffscreenCanvas" in window)) {
-        throw new Error("현재 브라우저가 백그라운드 이미지 변환을 지원하지 않습니다. 최신 Chrome 또는 Edge에서 다시 시도해 주세요.");
-      }
-      status.textContent = "GIF 데이터를 백그라운드 변환 작업으로 전달 중…";
-      const buffer = await file.arrayBuffer();
-      const workerUrl = new URL("./gif-jpg-worker.js?v=20261125-1", window.location.href);
-      const result = await new Promise(function (resolve, reject) {
-        worker = new Worker(workerUrl);
-        worker.onmessage = function (event) {
-          const data = event.data || {};
-          if (data.type === "status") status.textContent = data.message;
-          else if (data.type === "progress") status.textContent = "JPG 프레임 변환 중 · " + data.current + " / " + data.total;
-          else if (data.type === "done") resolve(data);
-          else if (data.type === "error") reject(new Error(data.message || "GIF 변환에 실패했습니다."));
-        };
-        worker.onerror = function (event) { reject(new Error(event.message || "백그라운드 변환 작업을 실행하지 못했습니다.")); };
-        worker.postMessage(buffer, [buffer]);
-      });
-      triggerBlobDownload(result.blob, file.name.replace(/\.gif$/i, "") + "-jpg-frames.zip");
-      status.textContent = "완료 · " + result.count + "개 프레임을 JPG ZIP 파일로 저장했습니다.";
-    } catch (error) {
-      status.textContent = "JPG 변환 실패: " + (error.message || error);
-    } finally {
-      if (worker) worker.terminate();
-      button.disabled = false;
-      $("btn-gif-mp4").disabled = !$("convert-gif-input").files.length;
-    }
-  }
-  async function convertGifToMp4() {
-    const file = $("convert-gif-input").files[0]; if (!file) return;
-    const status = $("converter-status"), button = $("btn-gif-mp4");
-    button.disabled = true; $("btn-gif-jpg").disabled = true;
-    try {
-      if (!window.FFmpeg || !window.FFmpeg.createFFmpeg) throw new Error("MP4 변환 엔진을 불러오지 못했습니다. CDN 연결을 확인한 뒤 새로고침해 주세요.");
-      if (typeof SharedArrayBuffer === "undefined") status.textContent = "현재 호스팅 환경에서는 SharedArrayBuffer를 사용할 수 없어 단일 스레드 변환 엔진으로 실행합니다.";
-      if (!ffmpegInstance) {
-        status.textContent = "MP4 변환 엔진 준비 중… 처음 실행할 때 다운로드에 시간이 걸릴 수 있습니다.";
-        ffmpegInstance = window.FFmpeg.createFFmpeg({
-          log: false,
-          mainName: "main",
-          corePath: "https://unpkg.com/@ffmpeg/core-st@0.11.1/dist/ffmpeg-core.js"
-        });
-        ffmpegInstance.setProgress(function (progressInfo) {
-          const ratio = progressInfo && Number(progressInfo.ratio);
-          if (Number.isFinite(ratio) && ratio >= 0) {
-            status.textContent = "MP4 변환 중 · " + Math.min(99, Math.round(ratio * 100)) + "%";
-          }
-        });
-        await ffmpegInstance.load();
-      }
-      status.textContent = "GIF 데이터를 변환 엔진으로 전달 중…";
-      await new Promise(function (resolve) { setTimeout(resolve, 30); });
-      const inputName = "input-" + Date.now() + ".gif";
-      const outputName = "output-" + Date.now() + ".mp4";
-      const inputBuffer = await file.arrayBuffer();
-      ffmpegInstance.FS("writeFile", inputName, new Uint8Array(inputBuffer));
-      status.textContent = "GIF를 MP4로 변환 중…";
-      await ffmpegInstance.run(
-        "-i", inputName, "-an", "-movflags", "+faststart",
-        "-vf", "pad=ceil(iw/2)*2:ceil(ih/2)*2,format=yuv420p",
-        "-preset", "ultrafast", "-crf", "28",
-        outputName
-      );
-      const data = ffmpegInstance.FS("readFile", outputName);
-      const blob = new Blob([new Uint8Array(data)], { type: "video/mp4" });
-      triggerBlobDownload(blob, file.name.replace(/\.gif$/i, "") + ".mp4");
-      try { ffmpegInstance.FS("unlink", inputName); ffmpegInstance.FS("unlink", outputName); } catch (_) {}
-      status.textContent = "MP4 변환 완료 · " + Math.round(blob.size / 1024) + " KB";
-    } catch (error) {
-      status.textContent = "MP4 변환 실패: " + (error.message || error) + " · GIF 용량이 매우 크면 메모리 한계에 도달할 수 있습니다.";
-      try { if (ffmpegInstance) ffmpegInstance.exit(); } catch (_) {}
-      ffmpegInstance = null;
-    } finally { button.disabled = false; $("btn-gif-jpg").disabled = !$("convert-gif-input").files.length; }
-  }
-  on("btn-gif-jpg", "click", convertGifToJpg);
-  on("btn-gif-mp4", "click", convertGifToMp4);
-
 
   let currentMode = "create";
   function setMode(mode) {
