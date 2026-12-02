@@ -112,12 +112,7 @@
         </section>
 
         <form class="settings" id="settings">
-          <label>가로 크기 <input id="opt-width" type="number" min="16" max="1280" value="480" /></label>
-          <label>맞춤 방식 <select id="opt-fit"><option value="contain">여백 유지</option><option value="cover">화면 채우기</option><option value="stretch">늘이기</option></select></label>
-          <label>프레임 간격 (ms) <input id="opt-delay" type="number" min="20" max="2000" step="10" value="120" /></label>
           <label>반복 <select id="opt-loop"><option value="0">무한 반복</option><option value="1">1회</option><option value="3">3회</option></select></label>
-          <label>배경색 <input id="opt-bg" type="color" value="#111111" /></label>
-          <label class="check"><input id="opt-dither" type="checkbox" /> 디더링 (색 부드럽게)</label>
         </form>
         <section class="text-editor advanced-gif-tools" aria-label="GIF 추가 편집 도구">
           <div class="section-heading"><div><p class="eyebrow">GIF TOOLS</p><h2>GIF 편집 도구</h2></div><span>업로드한 GIF에 적용</span></div>
@@ -156,7 +151,7 @@
           </div>
           <h3>Format Convert / Speed / Cut</h3>
           <div class="tool-grid">
-            <label>저장 형식<select id="edit-format"><option value="gif">GIF</option><option value="mp4">MP4 동영상</option><option value="jpg">JPG 이미지 묶음(ZIP)</option></select></label>
+
             <label>재생 속도<select id="edit-speed"><option value="0.25">0.25배</option><option value="0.5">0.5배</option><option value="0.75">0.75배</option><option value="1" selected>1배</option><option value="1.25">1.25배</option><option value="1.5">1.5배</option><option value="2">2배</option><option value="3">3배</option></select></label>
             <label>Cut 시작 프레임<input id="cut-start" type="number" min="1" value="1"></label>
             <label>Cut 종료 프레임<input id="cut-end" type="number" min="1" value="99999"></label>
@@ -167,7 +162,7 @@
             <button type="button" class="ghost" id="btn-edit-reverse">Reverse</button>
             <button type="button" class="ghost" id="btn-optimize">Optimize</button>
           </div>
-          <p class="hint" id="edit-tools-status" aria-live="polite">편집한 뒤 저장 형식을 선택하고 저장 버튼을 누르세요.</p>
+          <p class="hint" id="edit-tools-status" aria-live="polite">편집한 뒤 저장 버튼을 눌러 GIF로 저장하세요. MP4·JPG 변환은 아래 GIF 파일 변환 기능을 이용하세요.</p>
         </section>
         </div>
         </div>
