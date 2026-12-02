@@ -670,6 +670,7 @@ h2 {
 }
 #btn-preview-range { justify-self: stretch; }
 /* Give the primary GIF creation button a wide, horizontal footprint. */
+#btn-make[hidden] { display: none !important; }
 #btn-make {
   display: block;
   width: 100%;
