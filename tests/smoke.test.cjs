@@ -46,6 +46,11 @@ test("standalone GIF converter is removed while editor format conversion remains
   assert.ok(!html.includes("@ffmpeg/ffmpeg"), "unused FFmpeg converter library should be removed");
 });
 
+test("GIF creation button expands horizontally across its available area", () => {
+  const css = fs.readFileSync(path.join(root, "styles.css"), "utf8");
+  assert.match(css, /#btn-make\s*\{[^}]*display:\s*block;[^}]*width:\s*100%;[^}]*min-height:\s*54px/);
+});
+
 test("selected clip preview and GIF creation actions fit the available screen width", () => {
   const css = fs.readFileSync(path.join(root, "styles.css"), "utf8");
   assert.match(css, /\.range-summary\s*\{[^}]*display:\s*grid;[^}]*grid-template-columns:\s*minmax\(0, 1fr\) minmax\(190px, 0\.48fr\)/);
