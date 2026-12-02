@@ -605,3 +605,50 @@ h2 {
 .gif-compare figcaption { margin-bottom:8px; color:var(--muted); font-size:12px; }
 .gif-compare canvas { display:block; width:100%; max-height:420px; object-fit:contain; border-radius:8px; background:#080706; }
 @media(max-width:620px) { .gif-compare { grid-template-columns:1fr; } }
+
+
+/* Consistent sizing and spacing for every GIF editing tool control. */
+.advanced-gif-tools .tool-grid {
+  row-gap: 14px;
+  column-gap: 11px;
+}
+.advanced-gif-tools .tool-grid > label {
+  min-width: 0;
+  align-content: start;
+}
+.advanced-gif-tools .tool-grid input:not([type="checkbox"]),
+.advanced-gif-tools .tool-grid select {
+  box-sizing: border-box;
+  height: 42px;
+  min-height: 42px;
+}
+.advanced-gif-tools .tool-grid button,
+.advanced-gif-tools .tool-actions button {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-width: 0;
+  min-height: 42px;
+  height: 42px;
+  padding: 9px 12px;
+  border: 0;
+  border-radius: 10px;
+  background: linear-gradient(135deg, var(--accent), var(--accent-2));
+  color: #1a120c;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+.advanced-gif-tools .tool-actions {
+  margin-top: 9px;
+  gap: 9px;
+}
+.advanced-gif-tools .tool-grid button {
+  align-self: end;
+}
+.advanced-gif-tools .tool-grid > label small {
+  min-height: 12px;
+}
