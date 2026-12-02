@@ -92,7 +92,6 @@ const { chromium } = require("playwright");
 
     // JPG and MP4 conversion remain available in the dedicated converter panel.
     await page.locator("#convert-gif-input").setInputFiles("/tmp/frame-lab-fixture.gif");
-    await page.locator("#btn-gif-jpg").click();
     const jpgDownloadPromise = page.waitForEvent("download", { timeout: 45000 });
     await page.locator("#btn-gif-jpg").click();
     const jpgDownload = await jpgDownloadPromise;
