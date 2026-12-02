@@ -1,5 +1,8 @@
 name: Package GitHub website source
 on:
+  push:
+    paths:
+      - ".github/workflows/package-standalone-html.yml"
   workflow_dispatch:
 permissions:
   contents: read
