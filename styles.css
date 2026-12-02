@@ -669,6 +669,14 @@ h2 {
   box-sizing: border-box;
 }
 #btn-preview-range { justify-self: stretch; }
+/* Give the primary GIF creation button a wide, horizontal footprint. */
+#btn-make {
+  display: block;
+  width: 100%;
+  min-height: 54px;
+  padding-inline: 28px;
+  font-size: 15px;
+}
 .export { min-width: 0; }
 @media (max-width: 600px) {
   .range-summary { grid-template-columns: minmax(0, 1fr); }
