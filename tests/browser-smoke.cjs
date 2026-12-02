@@ -75,11 +75,12 @@ const { chromium } = require("playwright");
     // Before/after preview and GIF export.
     await page.locator("#btn-preview-gif").click();
     await page.waitForFunction(() => {
-      const img = document.querySelector("#edited-gif-preview");
-      return img && !img.hidden && img.src.startsWith("blob:");
+      const original = document.querySelector("#original-gif-preview");
+      const edited = document.querySelector("#edited-gif-preview");
+      return original.dataset.frameIndex !== undefined &&
+        original.dataset.frameIndex === edited.dataset.frameIndex;
     }, { timeout: 45000 });
     assert.equal(await page.locator("#gif-compare").isVisible(), true);
-    await page.locator("#edit-format").selectOption("gif");
     await page.locator("#btn-make").click();
     await page.waitForFunction(() => {
       const link = document.querySelector("#download");
