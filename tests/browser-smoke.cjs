@@ -90,22 +90,21 @@ const { chromium } = require("playwright");
     const gifDownload = await gifDownloadPromise;
     assert.equal(gifDownload.suggestedFilename(), "frame-lab.gif");
 
-    // JPG frame conversion.
-    await page.locator("#edit-format").selectOption("jpg");
+    // JPG and MP4 conversion remain available in the dedicated converter panel.
+    await page.locator("#convert-gif-input").setInputFiles("/tmp/frame-lab-fixture.gif");
+    await page.locator("#btn-gif-jpg").click();
     const jpgDownloadPromise = page.waitForEvent("download", { timeout: 45000 });
-    await page.locator("#btn-make").click();
+    await page.locator("#btn-gif-jpg").click();
     const jpgDownload = await jpgDownloadPromise;
-    assert.match(jpgDownload.suggestedFilename(), /jpg-frames\.zip$/);
+    assert.match(jpgDownload.suggestedFilename(), /\.zip$/);
 
-    // MP4 conversion.
-    await page.locator("#edit-format").selectOption("mp4");
     const mp4DownloadPromise = page.waitForEvent("download", { timeout: 120000 });
-    await page.locator("#btn-make").click();
+    await page.locator("#btn-gif-mp4").click();
     const mp4Download = await mp4DownloadPromise;
     assert.match(mp4Download.suggestedFilename(), /\.mp4$/);
 
     assert.deepEqual(pageErrors, [], "browser runtime errors detected");
-    console.log("Browser smoke test passed: mode separation, GIF upload, Resize, Crop, Downsizing, Rotate/Flip, text, Reverse, Speed, Optimize, Cut, preview, GIF/JPG/MP4 export.");
+    console.log("Browser smoke test passed: mode separation, GIF upload, Resize, Crop, Downsizing, Rotate/Flip, text, Reverse, Speed, Optimize, Cut, preview, GIF export and dedicated JPG/MP4 conversion.");
   } finally {
     await browser.close();
   }
