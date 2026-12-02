@@ -186,6 +186,11 @@ button,
   cursor: not-allowed;
 }
 
+/* Do not reserve an empty thumbnail area before any frames are added. */
+.filmstrip:empty {
+  min-height: 0;
+}
+
 .filmstrip {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(118px, 1fr));
