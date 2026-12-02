@@ -33,11 +33,11 @@
           <span>PNG, JPG, WEBP, GIF, MP4 · 여러 장 가능 · 클릭해서 선택</span>
         </label>
         <div class="toolbar">
-          <button type="button" id="btn-add" class="ghost">프레임 추가</button>
+          <button type="button" id="btn-add" class="ghost" hidden>프레임 추가</button>
           <button type="button" id="btn-sample" class="ghost">샘플 만들기</button>
-          <button type="button" id="btn-reverse" class="ghost">순서 뒤집기</button>
-          <button type="button" id="btn-clear" class="ghost danger">비우기</button>
-          <span class="toolbar-meta" id="frame-count">프레임 0</span>
+          <button type="button" id="btn-reverse" class="ghost" hidden>순서 뒤집기</button>
+          <button type="button" id="btn-clear" class="ghost danger" hidden>비우기</button>
+          <span class="toolbar-meta" id="frame-count" hidden>프레임 0</span>
         </div>
         <section class="video-range" id="video-range" hidden>
           <div class="section-heading"><div><p class="eyebrow">VIDEO CLIP</p><h2>GIF로 만들 구간 선택</h2></div><span id="video-duration-label">전체 00:00</span></div>
@@ -88,7 +88,7 @@
 <div class="filmstrip" id="filmstrip" role="list" aria-label="프레임 목록"></div>
         <div class="export">
           <button type="button" id="btn-preview-gif" class="ghost" disabled hidden>생성할 GIF 미리보기</button>
-          <button type="button" id="btn-make" class="primary" disabled>GIF 만들기</button>
+          <button type="button" id="btn-make" class="primary" disabled hidden>GIF 만들기</button>
           <div class="progress" hidden id="progress"><div class="progress-bar" id="progress-bar"></div><span id="progress-text">인코딩 중</span></div>
           <div class="gif-compare" id="gif-compare" hidden>
             <figure><figcaption>편집 전 · 원본 GIF</figcaption><canvas id="original-gif-preview" aria-label="편집 전 원본 GIF"></canvas></figure>
