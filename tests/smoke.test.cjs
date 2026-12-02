@@ -129,7 +129,7 @@ test("GIF creation workspace and button span the same full width as the upload d
   const css = fs.readFileSync(path.join(root, "styles.css"), "utf8");
   assert.match(css, /.stage:has(#generator-source-panel:not([hidden])) .editor-workbenchs*{s*grid-template-columns:s*minmax(0,s*1fr)/);
   assert.match(css, /.stage:has(#generator-source-panel:not([hidden])) #frame-workspace,[sS]*?.stage:has(#generator-source-panel:not([hidden])) .exports*{[^}]*width:s*100%;/);
-  assert.match(css, /#btn-make\\[hidden\\]\\s*\\{\\s*display:\\s*none\\s*!important;/);
+  assert.match(css, /#btn-make\[hidden\]\s*\{\s*display:\s*none\s*!important;/);
 });
 
 test("media-dependent creation controls stay hidden until media is loaded", () => {
