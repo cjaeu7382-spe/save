@@ -39,6 +39,22 @@ test("all requested editor controls and preview elements are present", () => {
   }
 });
 
+test("standalone GIF converter is removed while editor format conversion remains", () => {
+  for (const id of ["convert-gif-input", "btn-gif-jpg", "btn-gif-mp4", "converter-status"]) {
+    assert.ok(!html.includes('id="' + id + '"'), "standalone converter control remains: " + id);
+  }
+  assert.ok(!html.includes("GIF CONVERTER"), "standalone GIF converter section remains");
+  assert.ok(html.includes("btn-edit-format") || html.includes("Format Convert"), "editor format conversion should remain");
+  assert.ok(!html.includes("@ffmpeg/ffmpeg"), "unused FFmpeg converter library should be removed");
+});
+
+test("selected clip preview and GIF creation actions fit the available screen width", () => {
+  const css = fs.readFileSync(path.join(root, "styles.css"), "utf8");
+  assert.match(css, /\.range-summary\s*\{[^}]*display:\s*grid;[^}]*grid-template-columns:\s*minmax\(0, 1fr\) minmax\(190px, 0\.48fr\)/);
+  assert.match(css, /#btn-preview-range,[\s\S]*?#btn-make\s*\{[^}]*width:\s*100%;[^}]*min-height:\s*46px/);
+  assert.match(css, /@media\s*\(max-width:\s*600px\)[\s\S]*?\.range-summary\s*\{\s*grid-template-columns:\s*minmax\(0, 1fr\)/);
+});
+
 test("GIF editing buttons and Resize fields share consistent dimensions and spacing", () => {
   const css = fs.readFileSync(path.join(root, "styles.css"), "utf8");
   assert.match(css, /\.advanced-gif-tools \.tool-grid button,[\s\S]*?\.advanced-gif-tools \.tool-actions button\s*\{[\s\S]*?height:\s*42px/);
