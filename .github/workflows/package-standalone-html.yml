@@ -1,9 +1,5 @@
-name: Package standalone HTML
+name: Package GitHub website source
 on:
-  push:
-    paths:
-      - "Frame-Lab-standalone.html"
-      - ".github/workflows/package-standalone-html.yml"
   workflow_dispatch:
 permissions:
   contents: read
@@ -12,10 +8,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Create ZIP
-        run: zip -j Frame-Lab-html.zip Frame-Lab-standalone.html
+      - name: Create website ZIP
+        run: zip -r Frame-Lab-GitHub-source.zip . -x ".git/*" ".github/*"
       - uses: actions/upload-artifact@v4
         with:
-          name: Frame-Lab-html
-          path: Frame-Lab-html.zip
+          name: Frame-Lab-GitHub-source
+          path: Frame-Lab-GitHub-source.zip
           if-no-files-found: error
