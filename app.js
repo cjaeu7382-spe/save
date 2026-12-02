@@ -980,6 +980,23 @@
   }
   on("tab-create", "click", function () { setMode("create"); });
   on("tab-edit", "click", function () { setMode("edit"); });
+  // Load gifuct-js as an ES module. The previous classic-script URL did not
+  // expose a reliable browser global, which caused every GIF upload to fail.
+  async function loadGifuct() {
+    if (!gifuctModulePromise) {
+      gifuctModulePromise = import("https://esm.sh/gifuct-js@2.1.2").then(function (api) {
+        if (!api || typeof api.parseGIF !== "function" || typeof api.decompressFrames !== "function") {
+          throw new Error("GIF 디코더 모듈에서 필요한 함수를 찾을 수 없습니다.");
+        }
+        return api;
+      }).catch(function (error) {
+        gifuctModulePromise = null;
+        throw new Error("GIF 디코더를 불러오지 못했습니다: " + (error.message || error));
+      });
+    }
+    return gifuctModulePromise;
+  }
+
   async function loadGifForEditing(file) {
     if (!file) return;
     const status = $("edit-gif-status");
