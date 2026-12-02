@@ -45,7 +45,7 @@
   function updateCount() {
     const count = activeVideoUrl ? "영상 구간 선택" : "프레임 " + frames.length;
     frameCount.textContent = count;
-    btnMake.disabled = activeVideoUrl ? (!validVideoRange() || (videoPreviewReady && videoPreviewFrames.length < 2)) : frames.length < 2;
+    btnMake.disabled = activeVideoUrl ? (!validVideoRange() || (videoPreviewReady && videoPreviewFrames.length < 1)) : frames.length < 1;
     const previewButton = $("btn-preview-gif");
     if (previewButton) {
       const editorPreview = currentMode === "edit" && frames.length >= 2;
@@ -714,7 +714,7 @@
   }
 
   async function generateGif(makeDownload) {
-    if (activeVideoUrl ? (!validVideoRange() || (videoPreviewReady && videoPreviewFrames.length < 2)) : frames.length < 2) return;
+    if (activeVideoUrl ? (!validVideoRange() || (videoPreviewReady && videoPreviewFrames.length < 1)) : frames.length < 1) return;
     const previewButton = $("btn-preview-gif");
     btnMake.disabled = true;
     if (previewButton) previewButton.disabled = true;
